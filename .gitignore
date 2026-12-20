@@ -1,0 +1,11 @@
+.DS_Store
+.env
+*.log
+smoke_test_error.png
+*.xml
+*.html
+.pip_cache/
+.npm/
+.trivycache/
+node_modules/
+__pycache__/

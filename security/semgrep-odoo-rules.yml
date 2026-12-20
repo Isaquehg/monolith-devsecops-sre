@@ -1,0 +1,58 @@
+# Custom Semgrep SAST Rules Tailored for Odoo Monolithic Applications
+# Combines frontend XSS protection with backend ORM SQLi, RCE, and secret checks.
+
+rules:
+  # --- Frontend & Controller XSS Prevention ---
+  - id: odoo-xss-t-raw
+    message: "XSS RISK: t-raw detected. Never render unescaped user content in QWeb templates."
+    severity: ERROR
+    languages: [generic]
+    pattern-regex: "<t\\s+t-raw="
+    paths:
+      exclude:
+        - "**/*.md"
+
+  - id: odoo-xss-python-raw-html
+    message: "XSS RISK: Avoid returning raw HTML directly from Python controllers."
+    severity: ERROR
+    languages: [python]
+    pattern-regex: "return .*<.*>"
+    paths:
+      exclude:
+        - "**/*.md"
+
+  # --- Backend ORM SQL Injection Prevention ---
+  - id: odoo-python-sql-injection
+    message: "SQL INJECTION RISK: Never concatenate or interpolate strings in cr.execute(). Use parameterized tuples: cr.execute('SELECT * FROM table WHERE id = %s', (record_id,))"
+    severity: ERROR
+    languages: [python]
+    pattern-either:
+      - pattern: $CR.execute("..." + $VAR + "...")
+      - pattern: $CR.execute(f"...{$VAR}...")
+      - pattern: $CR.execute("...%s..." % $VAR)
+    paths:
+      exclude:
+        - "**/*.md"
+
+  # --- Arbitrary Code Execution (RCE) Mitigation ---
+  - id: odoo-python-unsafe-eval
+    message: "RCE RISK: Avoid eval() or exec() in Python code. Use odoo.tools.safe_eval when dynamic evaluation is strictly required."
+    severity: ERROR
+    languages: [python]
+    pattern-either:
+      - pattern: eval(...)
+      - pattern: exec(...)
+    paths:
+      exclude:
+        - "**/*.md"
+
+  # --- Hardcoded Secret & Credential Leakage Detection ---
+  - id: hardcoded-secrets-generic
+    message: "SECRET RISK: Possible hardcoded credential or token detected. Inject secrets via environment variables or secret mounts."
+    severity: WARNING
+    languages: [python, javascript]
+    pattern-regex: "(?i)(password|secret|token|api_key)\\s*=\\s*['\"][^'\"]{5,}['\"]"
+    paths:
+      exclude:
+        - "**/*.md"
+        - "**/test_*.py"

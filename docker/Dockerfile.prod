@@ -1,0 +1,39 @@
+# Optimized Production Image for Monolithic Odoo CRM
+# Key improvements over baseline:
+# - Stripped OS-level C/XML build compilers (build-essential, libxml2-dev, etc.),
+#   eliminating HIGH-severity OS CVEs (e.g. linux-libc-dev) and shrinking image size.
+# - Added --no-install-recommends and cleaned apt cache in a single layer.
+# - Embedded Prometheus exporter for SRE application-level Golden Signals.
+# - Drops privileges to non-root 'odoo' user at runtime.
+
+ARG REGISTRY_URL=docker.io/library
+FROM ${REGISTRY_URL}/odoo:18.0
+
+USER root
+
+# hadolint ignore=DL3008
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    curl \
+    nano \
+    && rm -rf /var/lib/apt/lists/*
+
+# Install Prometheus Exporter for Odoo application metrics
+RUN pip3 install --no-cache-dir --break-system-packages \
+    prometheus_client==0.25.0 && \
+    pip3 install --no-cache-dir --no-deps --break-system-packages \
+    odoo-addon-prometheus_exporter==18.0.1.0.0
+
+# Copy custom CRM modules and configuration
+COPY ./addons /mnt/extra-addons
+COPY ./config /etc/odoo
+
+RUN mkdir -p /var/lib/odoo/sessions /mnt/logs && \
+    chown -R odoo:odoo /var/lib/odoo/sessions /mnt/logs /mnt/extra-addons
+
+WORKDIR /var/lib/odoo
+
+ENV PASSWORD_FILE=/run/secrets/postgresql_password
+
+USER odoo
+
+CMD ["odoo"]

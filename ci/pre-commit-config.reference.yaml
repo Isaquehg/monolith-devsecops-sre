@@ -1,0 +1,61 @@
+# Sanitized Reference Pre-Commit Configuration (Shift-Left Local Quality Gate)
+# Distributed across application Git submodules to catch formatting and syntax
+# issues on developer workstations before triggering remote CI runs.
+
+exclude: ^(resources/|.*/?static/lib/|.*\.min\.js$|.*\.xml$)
+
+repos:
+  - repo: local
+    hooks:
+      # --- Basic File Hygiene & Syntax Checks ---
+      - id: trailing-whitespace
+        name: Trim Trailing Whitespace
+        entry: python -m pre_commit_hooks.trailing_whitespace_fixer
+        language: system
+        types: [text]
+
+      - id: end-of-file-fixer
+        name: Fix End of Files
+        entry: python -m pre_commit_hooks.end_of_file_fixer
+        language: system
+        types: [text]
+
+      - id: check-yaml
+        name: Check YAML Syntax
+        entry: python -m pre_commit_hooks.check_yaml
+        language: system
+        types: [yaml]
+        args: [--unsafe]
+
+      - id: check-added-large-files
+        name: Check Large Files
+        entry: python -m pre_commit_hooks.check_added_large_files
+        language: system
+
+      - id: check-merge-conflict
+        name: Check Merge Conflicts
+        entry: python -m pre_commit_hooks.check_merge_conflict
+        language: system
+        types: [text]
+
+      - id: check-xml
+        name: Check XML Syntax
+        entry: python -m pre_commit_hooks.check_xml
+        language: system
+        types: [xml]
+
+      # --- Python Linting (Ruff) ---
+      - id: ruff
+        name: Ruff Linter
+        entry: python -m ruff check
+        language: system
+        types: [python]
+        args: [--fix, --exit-non-zero-on-fix]
+
+      # --- Frontend Formatting (Prettier) ---
+      - id: prettier
+        name: Prettier Formatter
+        entry: npx prettier --write
+        language: system
+        types_or: [javascript, css, scss]
+        exclude: (\.xml$|\.min\.js$|static/lib/)
